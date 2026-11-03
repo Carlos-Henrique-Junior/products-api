@@ -34,6 +34,9 @@ class ProductUpdateSchema(BaseModel):
 
 class ProductListPublicSchema(BaseModel):
     products: list[ProductPublicSchema]
+    total: int = Field(..., ge=0, description="Total de produtos cadastrados")
+    limit: int = Field(..., ge=1, description="Tamanho máximo da página")
+    offset: int = Field(..., ge=0, description="Itens ignorados no início")
 
 
 # Novo Schema para Dados Analíticos

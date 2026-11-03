@@ -8,7 +8,7 @@ readme = "README.md"
 packages = [{include = "products_api"}]
 
 [tool.poetry.dependencies]
-python = ">=3.13,<4.0"
+python = ">=3.12,<4.0"
 fastapi = {extras = ["standard"], version = "^0.115.0"}
 pydantic = "^2.9.0"
 sqlalchemy = {extras = ["asyncio"], version = "^2.0.35"}
@@ -17,12 +17,11 @@ aiosqlite = "^0.20.0"
 pydantic-settings = "^2.5.0"
 alembic = "^1.13.0"
 loguru = "^0.7.3"
-passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+pwdlib = {extras = ["argon2"], version = "^0.3.1"}
 pyjwt = "^2.11.0"
 python-multipart = "^0.0.22"
 streamlit = "^1.54.0"
 plotly = "^6.5.2"
-bcrypt = "4.0.1"
 
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.6.0"
@@ -42,6 +41,16 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 # E402: DATABASE_URL precisa ser definida antes dos imports da aplicação
 "tests/conftest.py" = ["E402"]
+
+[tool.coverage.run]
+branch = true
+# O ORM async executa dentro de greenlets; sem isso a cobertura mente.
+concurrency = ["greenlet", "thread"]
+source = ["products_api"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [tool.taskipy.tasks]
 lint = 'ruff check'

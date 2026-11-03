@@ -1,13 +1,15 @@
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from loguru import logger
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from products_api.core.database import get_session
 from products_api.core.security import get_current_user
 from products_api.models.products import Product
+from products_api.models.users import User
 from products_api.schemas.products import (
     ProductListPublicSchema,
     ProductPublicSchema,
@@ -17,6 +19,21 @@ from products_api.schemas.products import (
 )
 
 router = APIRouter()
+
+DEFAULT_LIMIT = 20
+MAX_LIMIT = 100
+
+
+async def _commit_or_conflict(db: AsyncSession) -> None:
+    """Commit the session, translating unique violations into HTTP 409."""
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Já existe um produto com esse nome",
+        ) from exc
 
 
 # 1. ANALYTICS (Protegido para o Dashboard)
@@ -28,9 +45,9 @@ router = APIRouter()
 )
 async def get_products_stats(
     db: AsyncSession = Depends(get_session),
-    user: str = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
-    logger.info(f"Usuário {user} acessando insights analíticos")
+    logger.info("Usuário {} acessando insights analíticos", user.username)
     query = select(
         func.count(Product.id),
         func.avg(Product.price),
@@ -51,9 +68,21 @@ async def get_products_stats(
 @router.get(
     "/", response_model=ProductListPublicSchema, summary="GET: Listar produtos"
 )
-async def list_products(db: AsyncSession = Depends(get_session)):
-    result = await db.scalars(select(Product))
-    return {"products": result.all()}
+async def list_products(
+    db: AsyncSession = Depends(get_session),
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    offset: int = Query(0, ge=0),
+):
+    total = await db.scalar(select(func.count(Product.id))) or 0
+    result = await db.scalars(
+        select(Product).order_by(Product.id).offset(offset).limit(limit)
+    )
+    return {
+        "products": result.all(),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @router.head("/{product_id}", summary="HEAD: Verificar produto")
@@ -61,7 +90,10 @@ async def head_product(
     product_id: int, db: AsyncSession = Depends(get_session)
 ):
     if not await db.get(Product, product_id):
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Produto não encontrado",
+        )
     return Response(status_code=status.HTTP_200_OK)
 
 
@@ -85,7 +117,7 @@ async def create_product(
 ):
     db_product = Product(**product.model_dump())
     db.add(db_product)
-    await db.commit()
+    await _commit_or_conflict(db)
     await db.refresh(db_product)
     return db_product
 
@@ -103,10 +135,13 @@ async def update_product_total(
 ):
     product = await db.get(Product, product_id)
     if not product:
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Produto não encontrado",
+        )
     for key, value in product_data.model_dump().items():
         setattr(product, key, value)
-    await db.commit()
+    await _commit_or_conflict(db)
     await db.refresh(product)
     return product
 
@@ -124,11 +159,14 @@ async def partial_update_product(
 ):
     product = await db.get(Product, product_id)
     if not product:
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Produto não encontrado",
+        )
     update_data = product_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(product, key, value)
-    await db.commit()
+    await _commit_or_conflict(db)
     await db.refresh(product)
     return product
 
@@ -144,7 +182,10 @@ async def delete_product(
 ):
     product = await db.get(Product, product_id)
     if not product:
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Produto não encontrado",
+        )
     await db.delete(product)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

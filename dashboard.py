@@ -52,7 +52,7 @@ def get_data(endpoint, protected=True):
 
 if st.session_state.token:
     res_stats = get_data("stats")
-    res_list = get_data("", protected=False)
+    res_list = get_data("?limit=100", protected=False)
 
     if res_stats.status_code == 200:
         stats = res_stats.json()

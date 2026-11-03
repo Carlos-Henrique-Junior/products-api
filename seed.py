@@ -9,7 +9,7 @@ def populate():
     response = requests.post(f"{API_URL}/auth/signup", json=user_data)
     if response.status_code == 201:
         print("✅ Usuário 'carlos' criado.")
-    elif response.status_code == 400:
+    elif response.status_code == 409:
         print("ℹ️ Usuário 'carlos' já existente.")
     else:
         response.raise_for_status()
@@ -28,17 +28,23 @@ def populate():
         ("SSD 1TB NVMe", 550.00),
     ]
 
+    created = 0
     for name, price in products:
         payload = {
             "name": name,
             "price": price,
             "description": f"Excelente {name.lower()} para o seu setup.",
         }
-        requests.post(
-            f"{API_URL}/api/v1/products/", json=payload
-        ).raise_for_status()
+        response = requests.post(f"{API_URL}/api/v1/products/", json=payload)
+        if response.status_code == 201:
+            created += 1
+        elif response.status_code != 409:
+            response.raise_for_status()
 
-    print(f"🚀 {len(products)} produtos inseridos com sucesso!")
+    print(
+        f"🚀 {created} produtos novos; "
+        f"{len(products) - created} já existiam."
+    )
 
 
 if __name__ == "__main__":
