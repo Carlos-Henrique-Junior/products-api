@@ -5,6 +5,15 @@ from products_api.app import app
 
 PRODUCTS_PATH = "/api/v1/products/"
 
+async def _auth(ac: AsyncClient, username: str = "tester") -> dict:
+    password = "senha-segura-123"
+    await ac.post("/auth/signup", json={"username": username, "password": password})
+    response = await ac.post(
+        "/auth/token", data={"username": username, "password": password}
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
 
 @pytest.mark.asyncio
 async def test_health_check():
@@ -41,16 +50,17 @@ async def test_duplicate_product_name_returns_409():
     async with AsyncClient(
         transport=transport, base_url="http://test"
     ) as client:
+        headers = await _auth(client)
         payload = {
             "name": "Produto Repetido",
             "price": 99.90,
             "description": "primeiro cadastro",
         }
         assert (
-            await client.post(PRODUCTS_PATH, json=payload)
+            await client.post(PRODUCTS_PATH, json=payload, headers=headers)
         ).status_code == 201
 
-        response = await client.post(PRODUCTS_PATH, json=payload)
+        response = await client.post(PRODUCTS_PATH, json=payload, headers=headers)
 
         assert response.status_code == 409
         assert "nome" in response.json()["detail"]
@@ -71,6 +81,7 @@ async def test_missing_product_returns_404(method, path):
     async with AsyncClient(
         transport=transport, base_url="http://test"
     ) as client:
+        headers = await _auth(client)
         request = getattr(client, method)
         kwargs = {}
         if method == "put":
@@ -82,7 +93,7 @@ async def test_missing_product_returns_404(method, path):
         elif method == "patch":
             kwargs["json"] = {"price": 2.0}
 
-        response = await request(path, **kwargs)
+        response = await request(path, headers=headers, **kwargs)
 
         assert response.status_code == 404
 

@@ -113,7 +113,9 @@ async def product_options():
     summary="POST: Criar produto",
 )
 async def create_product(
-    product: ProductSchema, db: AsyncSession = Depends(get_session)
+    product: ProductSchema,
+    db: AsyncSession = Depends(get_session),
+    _: User = Depends(get_current_user),
 ):
     db_product = Product(**product.model_dump())
     db.add(db_product)
@@ -132,6 +134,7 @@ async def update_product_total(
     product_id: int,
     product_data: ProductSchema,
     db: AsyncSession = Depends(get_session),
+    _: User = Depends(get_current_user),
 ):
     product = await db.get(Product, product_id)
     if not product:
@@ -156,6 +159,7 @@ async def partial_update_product(
     product_id: int,
     product_update: ProductUpdateSchema,
     db: AsyncSession = Depends(get_session),
+    _: User = Depends(get_current_user),
 ):
     product = await db.get(Product, product_id)
     if not product:
@@ -178,7 +182,9 @@ async def partial_update_product(
     summary="DELETE: Excluir produto",
 )
 async def delete_product(
-    product_id: int, db: AsyncSession = Depends(get_session)
+    product_id: int,
+    db: AsyncSession = Depends(get_session),
+    _: User = Depends(get_current_user),
 ):
     product = await db.get(Product, product_id)
     if not product:

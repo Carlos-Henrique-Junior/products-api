@@ -30,3 +30,15 @@ async def test_full_secure_analytics_flow():
 
         data = secure_res.json()
         assert "total_count" in data
+
+
+@pytest.mark.asyncio
+async def test_anonymous_write_is_rejected():
+    """Regressão: criar/editar/apagar produto exige token."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        payload = {"name": "Anonimo", "price": 1.0, "description": "x"}
+        assert (await ac.post("/api/v1/products/", json=payload)).status_code == 401
+        assert (await ac.put("/api/v1/products/1", json=payload)).status_code == 401
+        assert (await ac.patch("/api/v1/products/1", json={"price": 2.0})).status_code == 401
+        assert (await ac.delete("/api/v1/products/1")).status_code == 401
