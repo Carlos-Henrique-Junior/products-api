@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if produto %}Editar produto{% else %}Novo produto{% endif %} — Products API{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>{% if produto %}Editar produto{% else %}Novo produto{% endif %}</h1>
+
+  {% if erro %}
+  <p class="alert" role="alert">{{ erro }}</p>
+  {% endif %}
+
+  <form method="post" action="{% if produto %}/painel/produtos/{{ produto.id }}{% else %}/painel/produtos{% endif %}" class="form">
+    <label>
+      Nome
+      <input type="text" name="name" required autofocus
+        value="{% if produto %}{{ produto.name }}{% elif valores %}{{ valores.name }}{% endif %}">
+    </label>
+
+    <label>
+      Preço
+      <input type="text" name="price" inputmode="decimal" required placeholder="19.90"
+        value="{% if produto %}{{ produto.price|moeda }}{% elif valores %}{{ valores.price }}{% endif %}">
+      <span class="hint">Use ponto ou vírgula. Exemplo: 19,90</span>
+    </label>
+
+    <label>
+      Descrição
+      <textarea name="description" rows="3">{% if produto %}{{ produto.description or '' }}{% elif valores %}{{ valores.description }}{% endif %}</textarea>
+    </label>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">{% if produto %}Salvar{% else %}Criar{% endif %}</button>
+      <a class="btn btn-ghost" href="/painel">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Entrar — Painel de produtos{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Entrar no painel</h1>
+  <p class="muted">Use o mesmo usuário da API. A sessão fica em cookie HttpOnly.</p>
+
+  {% if erro %}
+  <p class="alert" role="alert">{{ erro }}</p>
+  {% endif %}
+
+  <form method="post" action="/login" class="form">
+    <label>
+      Usuário
+      <input type="text" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+    </label>
+    <label>
+      Senha
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Entrar</button>
+  </form>
+
+  <p class="muted small">Ainda não tem conta? Crie pela API: <code>POST /auth/signup</code>.</p>
+</section>
+{% endblock %}
