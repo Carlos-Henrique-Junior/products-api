@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Painel — Products API{% endblock %}
+
+{% block content %}
+{% if flash_ok %}<p class="note ok" role="status">{{ flash_ok }}</p>{% endif %}
+{% if flash_erro %}<p class="note err" role="alert">{{ flash_erro }}</p>{% endif %}
+
+<div class="head">
+  <div>
+    <h1>Produtos</h1>
+    <p class="muted">Leitura e escrita pela mesma base da API. A busca usa HTMX, sem recarregar a página.</p>
+  </div>
+  <a class="btn btn-primary" href="/painel/produtos/novo">Novo produto</a>
+</div>
+
+<section class="stats" aria-label="Resumo">
+  <div class="stat"><span class="stat-label">Produtos</span><strong>{{ stats.total }}</strong></div>
+  <div class="stat"><span class="stat-label">Preço médio</span><strong>R$ {{ stats.media|moeda }}</strong></div>
+  <div class="stat"><span class="stat-label">Menor</span><strong>R$ {{ stats.minimo|moeda }}</strong></div>
+  <div class="stat"><span class="stat-label">Maior</span><strong>R$ {{ stats.maximo|moeda }}</strong></div>
+</section>
+
+<div class="toolbar">
+  <input
+    class="search"
+    type="search"
+    name="q"
+    value="{{ termo }}"
+    placeholder="Buscar por nome"
+    autocomplete="off"
+    hx-get="/painel/produtos"
+    hx-trigger="keyup changed delay:350ms, search"
+    hx-target="#tabela"
+    hx-swap="outerHTML"
+    hx-include="this">
+</div>
+
+{% include "_tabela.html" %}
+{% endblock %}

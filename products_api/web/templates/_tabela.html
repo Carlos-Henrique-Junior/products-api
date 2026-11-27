@@ -1,0 +1,37 @@
+<div id="tabela">
+  {% if produtos %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Nome</th>
+        <th scope="col">Preço</th>
+        <th scope="col">Descrição</th>
+        <th scope="col" class="right">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for produto in produtos %}
+      <tr>
+        <td class="mono">{{ produto.id }}</td>
+        <td>{{ produto.name }}</td>
+        <td class="mono">R$ {{ produto.price|moeda }}</td>
+        <td class="desc">{{ produto.description or '' }}</td>
+        <td class="right">
+          <a class="btn btn-ghost btn-sm" href="/painel/produtos/{{ produto.id }}/editar">Editar</a>
+          <button
+            class="btn btn-danger btn-sm"
+            type="button"
+            hx-post="/painel/produtos/{{ produto.id }}/excluir?q={{ termo|urlencode }}"
+            hx-confirm="Excluir {{ produto.name }}?"
+            hx-target="#tabela"
+            hx-swap="outerHTML">Excluir</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">{% if termo %}Nenhum produto para "{{ termo }}".{% else %}Nenhum produto cadastrado ainda.{% endif %}</p>
+  {% endif %}
+</div>

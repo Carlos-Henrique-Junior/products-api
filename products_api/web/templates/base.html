@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Painel de produtos{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/painel.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/painel">
+      <span class="mark" aria-hidden="true">P</span>
+      <span>Produtos</span>
+    </a>
+    {% if usuario %}
+    <div class="topbar-right">
+      <span class="user">{{ usuario }}</span>
+      <form method="post" action="/sair">
+        <button class="btn btn-ghost" type="submit">Sair</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <span>API JSON em <code>/api/v1/products</code> e docs em <code>/docs</code></span>
+  </footer>
+</body>
+</html>
